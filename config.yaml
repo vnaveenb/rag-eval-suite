@@ -1,0 +1,27 @@
+# ─────────────────────────────────────────────────────────────
+#  HOT-SWAP: change `model` here, then POST /reload-config
+#  No code changes required. Restart not needed via the API.
+# ─────────────────────────────────────────────────────────────
+llm:
+  model: gemini/gemini-2.5-flash  # <- swap this line
+  # model: gpt-4o                # OpenAI
+  # model: gemini/gemini-1.5-pro # Google
+  # model: ollama/llama3         # Local (no API key)
+  # model: mistral/mistral-large # Mistral
+  temperature: 0.0
+  max_tokens: 1024
+
+embeddings:
+  # Local model — no API key needed. Downloads once (~90 MB).
+  model: all-MiniLM-L6-v2
+
+vector_store:
+  persist_directory: ./data/chroma
+  collection_name: documents
+
+chunking:
+  chunk_size: 512
+  chunk_overlap: 64
+
+retrieval:
+  top_k: 5

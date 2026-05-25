@@ -1,0 +1,64 @@
+Retrieval-Augmented Generation: A Technical Overview
+
+Retrieval-Augmented Generation (RAG) is an architecture that improves large language model (LLM) outputs by retrieving relevant external documents at query time and injecting them into the prompt as context. Instead of relying solely on information encoded in model weights during training, RAG grounds responses in a dynamic, updatable knowledge base.
+
+RAG was introduced in a 2020 paper by Lewis et al. at Meta AI (then Facebook AI Research). The core insight is that parametric memory (weights) and non-parametric memory (a retrieval index) can be combined: the retriever finds relevant passages, and the generator conditions its output on those passages.
+
+How RAG Works
+
+A RAG system has two distinct pipelines.
+
+The indexing pipeline runs offline. It ingests raw documents, splits them into smaller chunks (typically 256–1024 tokens), converts each chunk into a dense vector embedding using an embedding model, and stores those vectors in a vector database alongside the original text. Common vector databases include ChromaDB, Pinecone, Weaviate, and pgvector (PostgreSQL extension).
+
+The query pipeline runs online, once per user request. The user's question is embedded using the same model used during indexing. The system searches the vector database for the most semantically similar chunks using approximate nearest neighbor (ANN) search. The top-k retrieved chunks are assembled into the prompt context. The LLM then generates an answer conditioned on that context.
+
+Chunking Strategy
+
+Chunking is one of the most impactful but underappreciated decisions in RAG. Fixed-size chunking (e.g., 512 tokens) is simple but can split sentences mid-thought. Recursive splitting — trying paragraph, then sentence, then word boundaries — preserves semantic coherence. Semantic chunking embeds consecutive sentences and inserts a boundary when similarity drops below a threshold.
+
+Overlap between consecutive chunks (e.g., 64 tokens) ensures that information near chunk boundaries is not lost during retrieval.
+
+Embedding Models
+
+The embedding model converts text to a dense vector in a high-dimensional space (typically 384 to 3072 dimensions). Semantically similar texts produce nearby vectors. Common choices include:
+- all-MiniLM-L6-v2: lightweight (80 MB), 384 dimensions, fast
+- text-embedding-3-large (OpenAI): 3072 dimensions, strong general-purpose performance
+- bge-large-en-v1.5 (BAAI): open-source, competitive with commercial models
+
+A critical constraint: once documents are indexed with one embedding model, the same model must be used for query embedding. Switching models requires re-indexing the entire corpus.
+
+Retrieval Quality
+
+Retrieval is measured using precision@k (fraction of retrieved chunks that are relevant) and recall@k (fraction of relevant chunks that are retrieved). Dense retrieval (vector search) excels at semantic matching. Sparse retrieval (BM25, keyword search) excels at exact term matching. Hybrid search combines both and typically outperforms either alone.
+
+Reranking adds a second-stage cross-encoder model that re-scores retrieved chunks for relevance. This improves precision at the cost of latency.
+
+Evaluation with RAGAS
+
+RAGAS is an open-source framework for evaluating RAG pipelines without requiring human annotations. It defines four core metrics:
+
+Faithfulness measures whether the generated answer is supported by the retrieved context. An unfaithful answer contains claims not found in the retrieved chunks — a form of hallucination.
+
+Answer Relevancy measures whether the answer actually addresses the question asked. A high-faithfulness but low-relevancy answer is one that is grounded in the context but drifts off-topic.
+
+Context Precision measures whether the retrieved chunks are actually useful for answering the question. Low precision means the retriever is returning irrelevant chunks.
+
+Context Recall measures whether the retrieved context contains all the information needed to answer the question correctly. Low recall means relevant information exists in the index but was not retrieved.
+
+Scores range from 0 to 1. Production systems typically target faithfulness > 0.85 and answer relevancy > 0.80.
+
+LLM Hot-Swapping
+
+Modern RAG systems decouple the LLM from the pipeline logic. The generation step is isolated behind an interface so that the underlying model can be changed without touching retrieval or chunking code. LiteLLM provides a unified Python API compatible with Claude (Anthropic), GPT-4o (OpenAI), Gemini (Google), Mistral, and local models via Ollama. Changing the model requires only editing a configuration file.
+
+This is valuable in production: when a better model is released, teams can A/B test it against the existing model on the same retrieval pipeline, measure RAGAS scores for both, and promote the new model if quality improves.
+
+Production Considerations
+
+In production RAG systems, several additional concerns arise. Document freshness requires an indexing pipeline that can handle updates, deletes, and additions without rebuilding the entire index. A document registry maps each source document to its chunk IDs so that when a document changes, the old chunks can be deleted and new ones inserted.
+
+Latency is a joint function of embedding time, ANN search time, and LLM generation time. Embedding queries typically takes 5–50 ms for local models. ANN search in ChromaDB or Pinecone takes 10–100 ms. LLM generation dominates at 500 ms to several seconds depending on output length and model.
+
+Cost scales with LLM token usage. Each query consumes input tokens (prompt + context) and output tokens (answer). Tracking token usage per query enables cost attribution and budget enforcement.
+
+Observability requires logging the retrieved chunks for each query so that when an answer is wrong, engineers can determine whether the failure was in retrieval (wrong chunks returned) or generation (correct chunks, wrong answer).

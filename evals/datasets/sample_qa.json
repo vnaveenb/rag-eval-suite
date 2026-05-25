@@ -1,0 +1,42 @@
+[
+  {
+    "question": "What is Retrieval-Augmented Generation (RAG)?",
+    "ground_truth": "RAG is an architecture that improves LLM outputs by retrieving relevant external documents at query time and injecting them into the prompt as context, grounding responses in a dynamic knowledge base rather than relying solely on model weights."
+  },
+  {
+    "question": "Who introduced RAG and when?",
+    "ground_truth": "RAG was introduced in a 2020 paper by Lewis et al. at Meta AI (Facebook AI Research)."
+  },
+  {
+    "question": "What are the two pipelines in a RAG system?",
+    "ground_truth": "A RAG system has an indexing pipeline that runs offline (ingesting, chunking, embedding, and storing documents) and a query pipeline that runs online per user request (embedding the question, retrieving similar chunks, and generating an answer)."
+  },
+  {
+    "question": "What is chunking and why does overlap matter?",
+    "ground_truth": "Chunking splits documents into smaller segments for indexing. Overlap (e.g., 64 tokens) between consecutive chunks ensures that information near chunk boundaries is not lost during retrieval."
+  },
+  {
+    "question": "What are the four RAGAS evaluation metrics?",
+    "ground_truth": "The four RAGAS metrics are: Faithfulness (answer supported by context), Answer Relevancy (answer addresses the question), Context Precision (retrieved chunks are useful), and Context Recall (context contains all needed information)."
+  },
+  {
+    "question": "What is the constraint when switching embedding models?",
+    "ground_truth": "Once documents are indexed with one embedding model, the same model must be used for query embedding. Switching models requires re-indexing the entire corpus."
+  },
+  {
+    "question": "What is the difference between faithfulness and answer relevancy in RAGAS?",
+    "ground_truth": "Faithfulness measures whether the answer is supported by the retrieved context (no hallucination). Answer Relevancy measures whether the answer actually addresses the question asked. An answer can be faithful but irrelevant if it is grounded in context but drifts off-topic."
+  },
+  {
+    "question": "What is hybrid search and why does it outperform dense or sparse retrieval alone?",
+    "ground_truth": "Hybrid search combines dense retrieval (vector/semantic search) and sparse retrieval (BM25/keyword search). Dense retrieval excels at semantic matching while sparse retrieval excels at exact term matching, so combining both typically outperforms either approach alone."
+  },
+  {
+    "question": "How does LiteLLM enable model hot-swapping in RAG?",
+    "ground_truth": "LiteLLM provides a unified Python API compatible with multiple LLM providers (Claude, GPT-4o, Gemini, Mistral, Ollama). Changing the model requires only editing a configuration file, with no changes to retrieval or chunking code."
+  },
+  {
+    "question": "What are the three main latency contributors in a RAG query?",
+    "ground_truth": "The three main latency contributors are: embedding the query (5-50 ms for local models), ANN search in the vector database (10-100 ms), and LLM generation (500 ms to several seconds depending on output length and model)."
+  }
+]
